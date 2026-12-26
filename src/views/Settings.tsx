@@ -1,241 +1,384 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Moon, Sun, Trash2, Info, ChevronRight, Key, Ruler, Database } from 'lucide-react';
-import { usePersistence } from '../hooks/usePersistence';
+import React, { useState } from 'react';
+import {
+  Sun,
+  Moon,
+  Ruler,
+  Key,
+  Trash2,
+  FlaskConical,
+  PauseCircle,
+  PlayCircle,
+  Check,
+  Info,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { SparkBenchLogo } from '../components/SparkBenchLogo';
+
+type ConfirmTarget = 'pins' | 'history' | 'jobpad' | null;
 
 export const Settings: React.FC = () => {
-  const [openRouterKey, setOpenRouterKey] = usePersistence('api_key_openrouter', '');
-  const [exchangeRateKey, setExchangeRateKey] = usePersistence('api_key_exchangerate', '');
-  const [unitSystem, setUnitSystem] = usePersistence<'metric' | 'imperial'>('pref_unit_system', 'metric');
-  const [precision, setPrecision] = usePersistence<number>('pref_precision', 2);
+  const {
+    theme,
+    setTheme,
+    unitSystem,
+    setUnitSystem,
+    precision,
+    setPrecision,
+    reduceMotion,
+    setReduceMotion,
+    showDevLab,
+    setShowDevLab,
+    apiKeys,
+    setApiKey,
+    pinnedIds,
+    recentIds,
+    jobPadItems,
+    clearPins,
+    clearRecent,
+    clearAllJobItems,
+  } = useApp();
 
-  const clearPins = () => {
-    if (confirm('Clear all pinned tools?')) {
-      localStorage.removeItem('pinned_tools');
-      window.location.reload();
+  const [confirming, setConfirming] = useState<ConfirmTarget>(null);
+
+  const handleConfirmClear = (target: Exclude<ConfirmTarget, null>) => {
+    if (confirming !== target) {
+      setConfirming(target);
+      return;
     }
-  };
-
-  const clearHistory = () => {
-    if (confirm('Clear recent tool history?')) {
-      localStorage.removeItem('recent_tools');
-      window.location.reload();
-    }
-  };
-
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: { staggerChildren: 0.1 }
-    }
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 }
+    if (target === 'pins') clearPins();
+    else if (target === 'history') clearRecent();
+    else clearAllJobItems();
+    setConfirming(null);
   };
 
   return (
-    <div className="px-4 py-6 pb-32">
-      <header className="mb-8 px-2">
-        <h1 className="text-2xl font-black text-white">Settings</h1>
-        <p className="text-sm text-gray-500 font-medium uppercase tracking-wider">App Preferences</p>
+    <div className="space-y-6 pb-28 lg:pb-12 pt-4 max-w-2xl">
+      <header>
+        <h1 className="text-xl sm:text-2xl font-black text-[var(--sb-ink)]">Settings</h1>
+        <p className="text-xs font-medium text-[var(--sb-muted)] uppercase tracking-wider mt-0.5">
+          Preferences, Themes &amp; API Keys
+        </p>
       </header>
 
-      <motion.div 
-        variants={container}
-        initial="hidden"
-        animate="show"
-        className="space-y-6"
-      >
-        {/* Appearance Section */}
-        <motion.section variants={item} className="space-y-3">
-          <h2 className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-2">Appearance</h2>
-          <div className="bg-[#1a1a24] rounded-3xl border border-gray-800 overflow-hidden">
-            <div className="flex items-center justify-between p-4 px-6 border-b border-gray-800/50">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-2xl bg-accent/10 flex items-center justify-center text-accent">
-                  <Moon className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">Dark Mode</p>
-                  <p className="text-[10px] text-gray-500">Always on (Standard)</p>
-                </div>
-              </div>
-              <div className="w-12 h-6 bg-accent rounded-full relative">
-                <div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full shadow-sm" />
-              </div>
-            </div>
-            <div className="flex items-center justify-between p-4 px-6 opacity-40 grayscale pointer-events-none">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-2xl bg-gray-800 flex items-center justify-center text-gray-500">
-                  <Sun className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">Light Mode</p>
-                  <p className="text-[10px] text-gray-500">Coming soon</p>
-                </div>
-              </div>
-              <div className="w-12 h-6 bg-gray-800 rounded-full relative">
-                <div className="absolute left-1 top-1 w-4 h-4 bg-gray-600 rounded-full shadow-sm" />
-              </div>
-            </div>
-          </div>
-        </motion.section>
-
-        {/* Preferences Section */}
-        <motion.section variants={item} className="space-y-3">
-          <h2 className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-2">Measurement & Logic</h2>
-          <div className="bg-[#1a1a24] rounded-3xl border border-gray-800 overflow-hidden divide-y divide-gray-800/50">
-            <div className="p-4 px-6 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-500">
-                  <Ruler className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">Unit System</p>
-                  <p className="text-[10px] text-gray-500">Default measurement standard</p>
-                </div>
-              </div>
-              <div className="flex bg-black/20 p-1 rounded-xl border border-white/5">
-                <button 
-                  onClick={() => setUnitSystem('metric')}
-                  className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all ${unitSystem === 'metric' ? 'bg-accent text-bg-dark shadow-lg' : 'text-gray-500 hover:text-white'}`}
-                >
-                  METRIC
-                </button>
-                <button 
-                  onClick={() => setUnitSystem('imperial')}
-                  className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all ${unitSystem === 'imperial' ? 'bg-accent text-bg-dark shadow-lg' : 'text-gray-500 hover:text-white'}`}
-                >
-                  IMP
-                </button>
-              </div>
-            </div>
-            <div className="p-4 px-6 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-2xl bg-purple-500/10 flex items-center justify-center text-purple-500">
-                  <span className="text-sm font-black">.00</span>
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">Decimal Precision</p>
-                  <p className="text-[10px] text-gray-500">Rounding for calculations</p>
-                </div>
-              </div>
-              <select 
-                value={precision}
-                onChange={(e) => setPrecision(Number(e.target.value))}
-                className="bg-black/20 text-accent text-xs font-bold py-2 px-3 rounded-xl border border-white/5 outline-none focus:border-accent"
+      {/* Appearance & Motion */}
+      <section className="space-y-2.5">
+        <h2 className="text-[11px] font-bold text-[var(--sb-muted)] uppercase tracking-widest px-1">
+          Appearance &amp; Motion
+        </h2>
+        <div className="rounded-3xl border border-[var(--sb-border)] bg-[var(--sb-card)] divide-y divide-[var(--sb-border)] overflow-hidden">
+          <div className="p-4 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div
+                className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--sb-primary) 14%, transparent)',
+                  color: 'var(--sb-primary)',
+                }}
               >
-                <option value={1}>1 place</option>
-                <option value={2}>2 places</option>
-                <option value={3}>3 places</option>
-                <option value={4}>4 places</option>
-              </select>
+                {theme === 'light' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[var(--sb-ink)]">Shop Theme</p>
+                <p className="text-xs text-[var(--sb-muted)]">High-contrast Daylight or Bench Dark</p>
+              </div>
+            </div>
+            <div className="flex rounded-xl border border-[var(--sb-border)] bg-[var(--sb-surface)] p-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setTheme('light')}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors"
+                style={
+                  theme === 'light'
+                    ? { backgroundColor: 'var(--sb-primary)', color: 'var(--sb-on-primary)' }
+                    : { color: 'var(--sb-muted)' }
+                }
+              >
+                Daylight
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme('dark')}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors"
+                style={
+                  theme === 'dark'
+                    ? { backgroundColor: 'var(--sb-primary)', color: 'var(--sb-on-primary)' }
+                    : { color: 'var(--sb-muted)' }
+                }
+              >
+                Dark
+              </button>
             </div>
           </div>
-        </motion.section>
 
-        {/* API Keys Section */}
-        <motion.section variants={item} className="space-y-3">
-          <h2 className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-2">Live Data & APIs</h2>
-          <div className="bg-[#1a1a24] rounded-3xl border border-gray-800 overflow-hidden divide-y divide-gray-800/50">
-            <div className="p-4 px-6 space-y-3">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-2xl bg-orange-500/10 flex items-center justify-center text-orange-500">
-                  <Key className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">OpenRouter API Key</p>
-                  <p className="text-[10px] text-gray-500">For live LLM pricing & tokens</p>
-                </div>
+          <div className="p-4 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div
+                className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--sb-secondary) 14%, transparent)',
+                  color: 'var(--sb-secondary)',
+                }}
+              >
+                {reduceMotion ? (
+                  <PauseCircle className="w-5 h-5" />
+                ) : (
+                  <PlayCircle className="w-5 h-5" />
+                )}
               </div>
-              <input 
-                type="password"
-                placeholder="sk-or-v1-..."
-                value={openRouterKey}
-                onChange={(e) => setOpenRouterKey(e.target.value)}
-                className="w-full bg-black/20 border border-gray-800 rounded-xl py-3 px-4 text-xs font-mono text-accent outline-none focus:border-accent/50 transition-all"
-              />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[var(--sb-ink)]">Animated Diagrams</p>
+                <p className="text-xs text-[var(--sb-muted)]">
+                  Pause or play flowing SVG current &amp; waves
+                </p>
+              </div>
             </div>
-            <div className="p-4 px-6 space-y-3">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-2xl bg-green-500/10 flex items-center justify-center text-green-500">
-                  <Key className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">ExchangeRate API Key</p>
-                  <p className="text-[10px] text-gray-500">For live currency reference</p>
-                </div>
-              </div>
-              <input 
-                type="password"
-                placeholder="Enter API Key..."
-                value={exchangeRateKey}
-                onChange={(e) => setExchangeRateKey(e.target.value)}
-                className="w-full bg-black/20 border border-gray-800 rounded-xl py-3 px-4 text-xs font-mono text-accent outline-none focus:border-accent/50 transition-all"
-              />
-            </div>
-          </div>
-        </motion.section>
-
-        {/* Data Management Section */}
-        <motion.section variants={item} className="space-y-3">
-          <h2 className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-2">Data Management</h2>
-          <div className="bg-[#1a1a24] rounded-3xl border border-gray-800 overflow-hidden">
-            <button 
-              onClick={clearPins}
-              className="w-full flex items-center justify-between p-4 px-6 border-b border-gray-800/50 hover:bg-white/5 transition-colors text-left"
+            <button
+              type="button"
+              onClick={() => setReduceMotion(!reduceMotion)}
+              className="rounded-xl border border-[var(--sb-border)] px-3 py-1.5 text-xs font-bold cursor-pointer shrink-0"
+              style={
+                !reduceMotion
+                  ? { backgroundColor: 'var(--sb-good-bg)', color: 'var(--sb-good-fg)', borderColor: 'transparent' }
+                  : { backgroundColor: 'var(--sb-surface)', color: 'var(--sb-muted)' }
+              }
             >
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-2xl bg-red-500/10 flex items-center justify-center text-red-500">
-                  <Trash2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">Clear Pinned Tools</p>
-                  <p className="text-[10px] text-gray-500">Reset your favorites</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-gray-700" />
-            </button>
-            <button 
-              onClick={clearHistory}
-              className="w-full flex items-center justify-between p-4 px-6 hover:bg-white/5 transition-colors text-left"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-2xl bg-red-500/10 flex items-center justify-center text-red-500">
-                  <Trash2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">Clear Recent History</p>
-                  <p className="text-[10px] text-gray-500">Wipe recent tool activity</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-gray-700" />
+              {reduceMotion ? 'Paused' : 'Playing'}
             </button>
           </div>
-        </motion.section>
+        </div>
+      </section>
 
-        {/* About Section */}
-        <motion.section variants={item} className="space-y-3">
-          <h2 className="text-[10px] font-bold text-gray-500 uppercase tracking-widest ml-2">About</h2>
-          <div className="bg-[#1a1a24] rounded-3xl border border-gray-800 p-6 flex flex-col items-center text-center gap-4">
-            <div className="w-16 h-16 rounded-3xl bg-accent flex items-center justify-center text-bg-dark font-black text-2xl shadow-xl shadow-accent/20">
-              DIY
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-white">Engineering Toolbox</h3>
-              <p className="text-xs text-gray-500 mt-1">Version 1.1.0 - "Upgrade Core"</p>
-            </div>
-            <div className="flex gap-4 mt-2">
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 text-[9px] font-bold text-gray-400 uppercase tracking-widest">
-                <Info className="w-3 h-3" /> System OK
+      {/* Measurement & Workspace */}
+      <section className="space-y-2.5">
+        <h2 className="text-[11px] font-bold text-[var(--sb-muted)] uppercase tracking-widest px-1">
+          Measurement &amp; Workspace
+        </h2>
+        <div className="rounded-3xl border border-[var(--sb-border)] bg-[var(--sb-card)] divide-y divide-[var(--sb-border)] overflow-hidden">
+          <div className="p-4 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div
+                className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'color-mix(in srgb, #0369A1 14%, transparent)', color: '#0369A1' }}
+              >
+                <Ruler className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[var(--sb-ink)]">Unit System</p>
+                <p className="text-xs text-[var(--sb-muted)]">Default units for upgraded tools</p>
               </div>
             </div>
+            <div className="flex rounded-xl border border-[var(--sb-border)] bg-[var(--sb-surface)] p-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setUnitSystem('imperial')}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer"
+                style={
+                  unitSystem === 'imperial'
+                    ? { backgroundColor: 'var(--sb-primary)', color: 'var(--sb-on-primary)' }
+                    : { color: 'var(--sb-muted)' }
+                }
+              >
+                IMP
+              </button>
+              <button
+                type="button"
+                onClick={() => setUnitSystem('metric')}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer"
+                style={
+                  unitSystem === 'metric'
+                    ? { backgroundColor: 'var(--sb-primary)', color: 'var(--sb-on-primary)' }
+                    : { color: 'var(--sb-muted)' }
+                }
+              >
+                METRIC
+              </button>
+            </div>
           </div>
-        </motion.section>
-      </motion.div>
+
+          <div className="p-4 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div
+                className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 sb-mono text-xs font-black"
+                style={{ backgroundColor: 'color-mix(in srgb, #6D28D9 13%, transparent)', color: '#6D28D9' }}
+              >
+                .00
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[var(--sb-ink)]">Decimal Precision</p>
+                <p className="text-xs text-[var(--sb-muted)]">Rounding across live calculations</p>
+              </div>
+            </div>
+            <select
+              value={precision}
+              onChange={(e) => setPrecision(Number(e.target.value))}
+              aria-label="Decimal Precision"
+              className="rounded-xl border border-[var(--sb-border)] bg-[var(--sb-surface)] px-3 py-2 text-xs font-bold text-[var(--sb-ink)] outline-none focus:border-[var(--sb-primary)]"
+            >
+              <option value={1}>1 place</option>
+              <option value={2}>2 places</option>
+              <option value={3}>3 places</option>
+              <option value={4}>4 places</option>
+            </select>
+          </div>
+
+          <div className="p-4 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div
+                className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'color-mix(in srgb, #6D28D9 13%, transparent)', color: '#6D28D9' }}
+              >
+                <FlaskConical className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[var(--sb-ink)]">Dev &amp; AI Lab Shelf</p>
+                <p className="text-xs text-[var(--sb-muted)]">
+                  Show 21 software dev &amp; LLM tools in Browse
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowDevLab(!showDevLab)}
+              className="rounded-xl border border-[var(--sb-border)] px-3 py-1.5 text-xs font-bold cursor-pointer shrink-0"
+              style={
+                showDevLab
+                  ? { backgroundColor: 'var(--sb-good-bg)', color: 'var(--sb-good-fg)', borderColor: 'transparent' }
+                  : { backgroundColor: 'var(--sb-surface)', color: 'var(--sb-muted)' }
+              }
+            >
+              {showDevLab ? 'Visible' : 'Hidden'}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* API Keys */}
+      <section className="space-y-2.5">
+        <h2 className="text-[11px] font-bold text-[var(--sb-muted)] uppercase tracking-widest px-1">
+          Live Data &amp; APIs (Stored Locally)
+        </h2>
+        <div className="rounded-3xl border border-[var(--sb-border)] bg-[var(--sb-card)] divide-y divide-[var(--sb-border)] overflow-hidden">
+          {[
+            {
+              key: 'gemini' as const,
+              title: 'Google Gemini API Key',
+              subtitle: 'Powers Shop AI & contextual Ask AI drawer',
+              placeholder: 'AIza...',
+            },
+            {
+              key: 'openrouter' as const,
+              title: 'OpenRouter API Key',
+              subtitle: 'Optional live pricing in Prompt Cost',
+              placeholder: 'sk-or-v1-...',
+            },
+            {
+              key: 'exchangerate' as const,
+              title: 'ExchangeRate API Key',
+              subtitle: 'Optional live key (Frankfurter free fallback built in)',
+              placeholder: 'Enter API key...',
+            },
+          ].map((item) => (
+            <div key={item.key} className="p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Key className="w-4 h-4 text-[var(--sb-primary)] shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[var(--sb-ink)]">{item.title}</p>
+                    <p className="text-xs text-[var(--sb-muted)]">{item.subtitle}</p>
+                  </div>
+                </div>
+                {apiKeys[item.key] && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0"
+                    style={{ backgroundColor: 'var(--sb-good-bg)', color: 'var(--sb-good-fg)' }}
+                  >
+                    <Check className="w-3 h-3" /> Set
+                  </span>
+                )}
+              </div>
+              <input
+                type="password"
+                placeholder={item.placeholder}
+                value={apiKeys[item.key]}
+                onChange={(e) => setApiKey(item.key, e.target.value)}
+                className="w-full rounded-xl border border-[var(--sb-border)] bg-[var(--sb-surface)] px-3.5 py-2.5 text-xs sb-mono text-[var(--sb-ink)] outline-none focus:border-[var(--sb-primary)]"
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Data Management (inline two-step confirmation — no window.confirm or reload) */}
+      <section className="space-y-2.5">
+        <h2 className="text-[11px] font-bold text-[var(--sb-muted)] uppercase tracking-widest px-1">
+          Data Management
+        </h2>
+        <div className="rounded-3xl border border-[var(--sb-border)] bg-[var(--sb-card)] divide-y divide-[var(--sb-border)] overflow-hidden">
+          {[
+            { id: 'pins' as const, label: 'Clear Pinned Tools', count: `${pinnedIds.length} pinned` },
+            { id: 'history' as const, label: 'Clear Recent History', count: `${recentIds.length} recent` },
+            { id: 'jobpad' as const, label: 'Clear Job Pad', count: `${jobPadItems.length} saved` },
+          ].map((row) => {
+            const isConfirm = confirming === row.id;
+            return (
+              <div key={row.id} className="p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: 'var(--sb-bad-bg)', color: 'var(--sb-bad-fg)' }}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-[var(--sb-ink)]">{row.label}</p>
+                    <p className="text-xs text-[var(--sb-muted)]">{row.count}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {isConfirm && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirming(null)}
+                      className="rounded-xl border border-[var(--sb-border)] px-2.5 py-1.5 text-xs font-bold text-[var(--sb-muted)] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleConfirmClear(row.id)}
+                    className="rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer transition-colors"
+                    style={
+                      isConfirm
+                        ? { backgroundColor: 'var(--sb-bad-fg)', color: '#FFFFFF' }
+                        : { backgroundColor: 'var(--sb-surface)', color: 'var(--sb-ink)' }
+                    }
+                  >
+                    {isConfirm ? 'Confirm Clear' : 'Clear'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* About */}
+      <section className="rounded-3xl border border-[var(--sb-border)] bg-[var(--sb-card)] p-6 flex flex-col items-center text-center gap-3">
+        <SparkBenchLogo size={52} />
+        <div>
+          <h3 className="text-lg font-black text-[var(--sb-ink)]">SparkBench</h3>
+          <p className="text-xs font-medium text-[var(--sb-muted)]">
+            Version 2.0 · Phase 1 Foundation &amp; Fixes
+          </p>
+        </div>
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
+          style={{ backgroundColor: 'var(--sb-good-bg)', color: 'var(--sb-good-fg)' }}
+        >
+          <Info className="w-3.5 h-3.5" /> Offline-First · Ad-Free
+        </span>
+      </section>
     </div>
   );
 };

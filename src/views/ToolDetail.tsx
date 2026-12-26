@@ -1,64 +1,11 @@
-import React from 'react';
-import { Tool } from '../types';
-import { motion } from 'framer-motion';
-import { ArrowLeft, Share2, MoreVertical } from 'lucide-react';
+import React, { Suspense, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowLeft, Share2, Pin, Sparkles, X, Loader2 } from 'lucide-react';
+import type { Tool } from '../types';
+import { getToolComponent } from '../lib/toolRegistry';
+import { useApp } from '../context/AppContext';
+import { ToolErrorBoundary } from '../components/ui/ToolPrimitives';
 import { GeminiAssistant } from '../components/GeminiAssistant';
-
-// Import tool components
-import { OhmsLawTool } from '../components/tools/OhmsLawTool';
-import { ResistorCodeTool } from '../components/tools/ResistorCodeTool';
-import { PwmCalculatorTool } from '../components/tools/PwmCalculatorTool';
-import { CapacitorCalcTool } from '../components/tools/CapacitorCalcTool';
-import { WireGaugeTool } from '../components/tools/WireGaugeTool';
-import { TorqueCalculatorTool } from '../components/tools/TorqueCalculatorTool';
-import { GearRatioTool } from '../components/tools/GearRatioTool';
-import { RpmSpeedTool } from '../components/tools/RpmSpeedTool';
-import { SpringRateTool } from '../components/tools/SpringRateTool';
-import { ConcreteCalcTool } from '../components/tools/ConcreteCalcTool';
-import { SlopeGradeTool } from '../components/tools/SlopeGradeTool';
-import { BoardFootTool } from '../components/tools/BoardFootTool';
-import { FinishCoverageTool } from '../components/tools/FinishCoverageTool';
-import { DovetailAngleTool } from '../components/tools/DovetailAngleTool';
-import { JsonFormatterTool } from '../components/tools/JsonFormatterTool';
-import { RegexTesterTool } from '../components/tools/RegexTesterTool';
-import { HashGeneratorTool } from '../components/tools/HashGeneratorTool';
-import { TimestampConverterTool } from '../components/tools/TimestampConverterTool';
-import { Base64Tool } from '../components/tools/Base64Tool';
-import { TokenCounterTool } from '../components/tools/TokenCounterTool';
-import { PromptCostTool } from '../components/tools/PromptCostTool';
-import { ContextWindowTool } from '../components/tools/ContextWindowTool';
-import { ModelComparisonTable } from '../components/tools/ModelComparisonTable';
-import { UnitConverterTool } from '../components/tools/UnitConverterTool';
-import { RebarWeightTool } from '../components/tools/RebarWeightTool';
-import { FlowRateTool } from '../components/tools/FlowRateTool';
-import { BeamLoadTool } from '../components/tools/BeamLoadTool';
-import { PipeFrictionTool } from '../components/tools/PipeFrictionTool';
-import { AsphaltVolumeTool } from '../components/tools/AsphaltVolumeTool';
-import { SoilBearingTool } from '../components/tools/SoilBearingTool';
-import { ShelfSagTool } from '../components/tools/ShelfSagTool';
-import { LevelTool } from '../components/tools/LevelTool';
-import { StopwatchTool } from '../components/tools/StopwatchTool';
-import { FlashlightTool } from '../components/tools/FlashlightTool';
-import { LoanCalculatorTool } from '../components/tools/LoanCalculatorTool';
-import { CompoundInterestTool } from '../components/tools/CompoundInterestTool';
-import { TipCalculatorTool } from '../components/tools/TipCalculatorTool';
-import { CurrencyReferenceTool } from '../components/tools/CurrencyReferenceTool';
-import { InvoiceEstimatorTool } from '../components/tools/InvoiceEstimatorTool';
-import { RoiCalculatorTool } from '../components/tools/RoiCalculatorTool';
-import { BudgetSplitterTool } from '../components/tools/BudgetSplitterTool';
-import { BreakEvenTool } from '../components/tools/BreakEvenTool';
-import { UrlEncoderTool } from '../components/tools/UrlEncoderTool';
-import { ChmodCalcTool } from '../components/tools/ChmodCalcTool';
-import { HttpStatusCodesTool } from '../components/tools/HttpStatusCodesTool';
-import { CurlBuilderTool } from '../components/tools/CurlBuilderTool';
-import { PasswordGenTool } from '../components/tools/PasswordGenTool';
-import { JwtTool } from '../components/tools/JwtTool';
-import { CaesarCipherTool } from '../components/tools/CaesarCipherTool';
-import { ColorPickerTool } from '../components/tools/ColorPickerTool';
-import { GradientGenTool } from '../components/tools/GradientGenTool';
-import { TextDiffTool } from '../components/tools/TextDiffTool';
-import { MimeTypesTool } from '../components/tools/MimeTypesTool';
-import { TermuxRefTool } from '../components/tools/TermuxRefTool';
 
 interface ToolDetailProps {
   tool: Tool;
@@ -66,153 +13,25 @@ interface ToolDetailProps {
 }
 
 export const ToolDetail: React.FC<ToolDetailProps> = ({ tool, onClose }) => {
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-        delayChildren: 0.2
+  const { pinnedIds, togglePin, unitSystem, precision, showToast } = useApp();
+  const [aiOpen, setAiOpen] = useState(false);
+
+  const isPinned = pinnedIds.includes(tool.id);
+  const ToolComponent = getToolComponent(tool.id);
+
+  const handleShare = async () => {
+    const shareText = `${tool.name} (${tool.category}) — ${tool.description}\nSparkBench DIY & Engineering Workbench`;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({ title: `${tool.name} · SparkBench`, text: shareText });
+        return;
       }
-    }
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 }
-  };
-
-  const renderContent = () => {
-    switch (tool.id) {
-      case 'ohms-law':
-        return <OhmsLawTool />;
-      case 'resistor-code':
-        return <ResistorCodeTool />;
-      case 'pwm-calc':
-        return <PwmCalculatorTool />;
-      case 'capacitor-calc':
-        return <CapacitorCalcTool />;
-      case 'wire-gauge':
-        return <WireGaugeTool />;
-      case 'bolt-torque':
-        return <TorqueCalculatorTool />;
-      case 'gear-ratio':
-        return <GearRatioTool />;
-      case 'rpm-speed':
-        return <RpmSpeedTool />;
-      case 'spring-rate':
-        return <SpringRateTool />;
-      case 'concrete-calc':
-        return <ConcreteCalcTool />;
-      case 'slope-grade':
-        return <SlopeGradeTool />;
-      case 'rebar-weight':
-        return <RebarWeightTool />;
-      case 'flow-rate':
-        return <FlowRateTool />;
-      case 'beam-load':
-        return <BeamLoadTool />;
-      case 'pipe-friction':
-        return <PipeFrictionTool />;
-      case 'asphalt-volume':
-        return <AsphaltVolumeTool />;
-      case 'soil-bearing':
-        return <SoilBearingTool />;
-      case 'board-foot':
-        return <BoardFootTool />;
-      case 'finish-coverage':
-        return <FinishCoverageTool />;
-      case 'dovetail-angle':
-        return <DovetailAngleTool />;
-      case 'json-formatter':
-        return <JsonFormatterTool />;
-      case 'regex-tester':
-        return <RegexTesterTool />;
-      case 'timestamp-converter':
-        return <TimestampConverterTool />;
-      case 'hash-generator':
-        return <HashGeneratorTool />;
-      case 'token-counter':
-        return <TokenCounterTool />;
-      case 'prompt-cost':
-        return <PromptCostTool />;
-      case 'context-window':
-        return <ContextWindowTool />;
-      case 'model-comparison':
-        return <ModelComparisonTable />;
-      case 'loan-calc':
-        return <LoanCalculatorTool />;
-      case 'compound-interest':
-        return <CompoundInterestTool />;
-      case 'tip-calc':
-        return <TipCalculatorTool />;
-      case 'currency-ref':
-        return <CurrencyReferenceTool />;
-      case 'invoice-estimator':
-        return <InvoiceEstimatorTool />;
-      case 'roi-calc':
-        return <RoiCalculatorTool />;
-      case 'budget-split':
-        return <BudgetSplitterTool />;
-      case 'break-even':
-        return <BreakEvenTool />;
-      case 'base64-tool':
-        return <Base64Tool />;
-      case 'url-encoder':
-        return <UrlEncoderTool />;
-      case 'chmod-calc':
-        return <ChmodCalcTool />;
-      case 'http-status':
-        return <HttpStatusCodesTool />;
-      case 'curl-builder':
-        return <CurlBuilderTool />;
-      case 'mime-types':
-        return <MimeTypesTool />;
-      case 'password-gen':
-        return <PasswordGenTool />;
-      case 'jwt-tool':
-        return <JwtTool />;
-      case 'caesar-cipher':
-        return <CaesarCipherTool />;
-      case 'color-picker':
-        return <ColorPickerTool />;
-      case 'gradient-gen':
-        return <GradientGenTool />;
-      case 'text-diff':
-        return <TextDiffTool />;
-      case 'termux-ref':
-        return <TermuxRefTool />;
-      case 'shelf-sag':
-        return <ShelfSagTool />;
-      case 'unit-converter':
-        return <UnitConverterTool />;
-      case 'level-tool':
-        return <LevelTool />;
-      case 'stopwatch':
-        return <StopwatchTool />;
-      case 'flashlight':
-        return <FlashlightTool />;
-      case 'gemini-assistant':
-        return <GeminiAssistant />;
-      default:
-        return (
-          <div className="bg-[#1a1a2e] rounded-3xl p-8 border border-gray-800/50 flex flex-col items-center justify-center text-center gap-4 min-h-[300px]">
-            <div 
-              className="w-20 h-20 rounded-3xl flex items-center justify-center text-4xl mb-2"
-              style={{ backgroundColor: `${tool.color}20`, color: tool.color }}
-            >
-              {tool.icon}
-            </div>
-            <h2 className="text-xl font-bold text-white">Logic Placeholder</h2>
-            <p className="text-gray-400 text-sm max-w-[240px]">
-              The specific interactive logic for the <span className="text-white font-medium">{tool.name}</span> tool will be implemented here.
-            </p>
-            
-            <div className="w-full h-32 bg-[#1a1a2e]/50 rounded-2xl border border-dashed border-gray-800 mt-4 flex items-center justify-center">
-              <span className="text-gray-600 text-xs font-mono tracking-tighter">TOOL_CONTENT_AREA</span>
-            </div>
-          </div>
-        );
+      await navigator.clipboard.writeText(shareText);
+      showToast(`Copied ${tool.name} summary`);
+    } catch (err) {
+      // User canceling native share shouldn't show a scary error
+      if (err instanceof Error && err.name === 'AbortError') return;
+      showToast(`Ready to share: ${tool.name}`);
     }
   };
 
@@ -221,61 +40,149 @@ export const ToolDetail: React.FC<ToolDetailProps> = ({ tool, onClose }) => {
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
-      transition={{ type: 'spring', damping: 28, stiffness: 220 }}
-      className="fixed inset-0 z-50 bg-[#0f0f14] flex flex-col mx-auto shadow-2xl"
+      transition={{ type: 'spring', damping: 30, stiffness: 260 }}
+      className="fixed inset-0 z-50 flex flex-col bg-[var(--sb-bg)] text-[var(--sb-ink)]"
     >
-      <div className="h-[3px] w-full" style={{ backgroundColor: tool.color }} />
-      
-      <header className="flex items-center justify-between px-4 py-5 border-b border-gray-800/50 bg-[#0f0f14]/80 backdrop-blur-lg">
-        <div className="flex items-center gap-4">
-          <button 
+      <div className="h-[3px] w-full shrink-0" style={{ backgroundColor: 'var(--sb-primary)' }} />
+
+      <header className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-[var(--sb-border)] bg-[var(--sb-card)]/95 backdrop-blur shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
             onClick={onClose}
-            className="p-2 -ml-2 rounded-2xl bg-white/5 hover:bg-white/10 transition-all active:scale-90"
+            aria-label="Back"
+            className="p-2 -ml-1 rounded-xl bg-[var(--sb-surface)] text-[var(--sb-ink)] hover:opacity-85 active:scale-95 transition-all cursor-pointer shrink-0"
           >
-            <ArrowLeft className="w-6 h-6 text-white" />
+            <ArrowLeft className="w-5 h-5" />
           </button>
-          <div className="flex flex-col">
-            <h1 className="text-base font-black text-white leading-none mb-1">{tool.name}</h1>
-            <p className="text-[9px] font-bold uppercase tracking-widest" style={{ color: tool.color }}>
-              {tool.category}
+          <div className="min-w-0">
+            <h1 className="text-base font-black leading-tight text-[var(--sb-ink)] truncate">
+              {tool.name}
+            </h1>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--sb-primary)] sb-mono">
+              {tool.category} · {unitSystem} · {precision}dp
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button className="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-gray-400 active:scale-95 transition-all">
-            <Share2 className="w-5 h-5" />
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {tool.id !== 'gemini-assistant' && (
+            <button
+              type="button"
+              onClick={() => setAiOpen(true)}
+              aria-label="Ask Shop AI"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-[var(--sb-border)] bg-[var(--sb-surface)] text-xs font-bold text-[var(--sb-ink)] hover:border-[var(--sb-primary)] cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4 text-[var(--sb-primary)]" />
+              <span className="hidden sm:inline">Ask AI</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              togglePin(tool.id);
+              showToast(isPinned ? `Unpinned ${tool.name}` : `Pinned ${tool.name}`);
+            }}
+            aria-label={isPinned ? `Unpin ${tool.name}` : `Pin ${tool.name}`}
+            className="p-2 rounded-xl transition-colors cursor-pointer"
+            style={
+              isPinned
+                ? { backgroundColor: 'var(--sb-primary)', color: 'var(--sb-on-primary)' }
+                : { backgroundColor: 'var(--sb-surface)', color: 'var(--sb-muted)' }
+            }
+          >
+            <Pin className="w-4 h-4" />
           </button>
-          <button className="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-gray-400 active:scale-95 transition-all">
-            <MoreVertical className="w-5 h-5" />
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label={`Share ${tool.name}`}
+            className="p-2 rounded-xl bg-[var(--sb-surface)] text-[var(--sb-muted)] hover:text-[var(--sb-ink)] cursor-pointer"
+          >
+            <Share2 className="w-4 h-4" />
           </button>
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto p-6 scroll-smooth">
-        <motion.div
-          variants={container}
-          initial="hidden"
-          animate="show"
-          className="flex flex-col gap-8"
-        >
-          <motion.div variants={item}>
-            {renderContent()}
-          </motion.div>
+      <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-6">
+        <div className="mx-auto max-w-2xl space-y-6 tool-stage">
+          <ToolErrorBoundary toolName={tool.name}>
+            <Suspense
+              fallback={
+                <div className="rounded-3xl border border-[var(--sb-border)] bg-[var(--sb-card)] p-12 flex flex-col items-center justify-center gap-3">
+                  <Loader2 className="w-6 h-6 animate-spin text-[var(--sb-primary)]" />
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--sb-muted)]">
+                    Loading {tool.name}...
+                  </p>
+                </div>
+              }
+            >
+              {ToolComponent ? (
+                <ToolComponent />
+              ) : (
+                <div className="rounded-3xl border border-[var(--sb-border)] bg-[var(--sb-card)] p-8 text-center">
+                  <p className="text-sm font-bold text-[var(--sb-ink)]">Tool not found in registry.</p>
+                </div>
+              )}
+            </Suspense>
+          </ToolErrorBoundary>
 
-          <motion.div variants={item} className="mt-4">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="h-px flex-1 bg-[#2a2a3a]/50" />
-              <h3 className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-[0.2em]">Documentation</h3>
-              <div className="h-px flex-1 bg-[#2a2a3a]/50" />
+          <section className="space-y-3 pt-2">
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-[var(--sb-border)]" />
+              <h3 className="text-[11px] font-bold text-[var(--sb-muted)] uppercase tracking-[0.2em]">
+                How It Works
+              </h3>
+              <div className="h-px flex-1 bg-[var(--sb-border)]" />
             </div>
-            <div className="bg-[#1a1a2e] rounded-3xl p-6 border border-[#2a2a3a]/50">
-              <p className="text-gray-400 text-sm leading-relaxed italic">
-                {tool.longDescription}
-              </p>
+            <div className="rounded-3xl border border-[var(--sb-border)] bg-[var(--sb-card)] p-5">
+              <p className="text-sm text-[var(--sb-muted)] leading-relaxed">{tool.longDescription}</p>
             </div>
-          </motion.div>
-        </motion.div>
+          </section>
+        </div>
       </main>
+
+      {/* Contextual Shop AI Drawer */}
+      <AnimatePresence>
+        {aiOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4"
+            onClick={() => setAiOpen(false)}
+          >
+            <motion.div
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full sm:max-w-lg max-h-[82vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[var(--sb-bg)] border border-[var(--sb-border)] overflow-hidden shadow-2xl"
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--sb-border)] bg-[var(--sb-card)]">
+                <span className="text-sm font-black text-[var(--sb-ink)]">Ask Shop AI</span>
+                <button
+                  type="button"
+                  onClick={() => setAiOpen(false)}
+                  aria-label="Close AI drawer"
+                  className="p-1.5 rounded-lg bg-[var(--sb-surface)] text-[var(--sb-muted)] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-3 overflow-y-auto flex-1">
+                <GeminiAssistant
+                  toolContext={{
+                    name: tool.name,
+                    category: tool.category,
+                    description: tool.description,
+                  }}
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };
