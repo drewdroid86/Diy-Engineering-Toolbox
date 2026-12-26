@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { TrendingUp, PieChart, Calendar } from 'lucide-react';
 
 export const CompoundInterestTool = () => {
   const [p, setP] = useState('10000');

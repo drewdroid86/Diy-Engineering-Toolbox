@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { usePersistence } from '../../hooks/usePersistence';
-import { Target, RefreshCcw, Maximize2 } from 'lucide-react';
+import { Target, RefreshCcw } from 'lucide-react';
+
+type DeviceOrientationEventWithPermission = typeof DeviceOrientationEvent & {
+  requestPermission?: () => Promise<'granted' | 'denied'>;
+};
 
 export const LevelTool = () => {
   const [data, setData] = useState({ alpha: 0, beta: 0, gamma: 0 });
@@ -20,9 +24,10 @@ export const LevelTool = () => {
     };
     
     // Request permission for iOS if needed
-    if (typeof (DeviceOrientationEvent as any).requestPermission === 'function') {
-      (DeviceOrientationEvent as any).requestPermission()
-        .then((permissionState: string) => {
+    const orientationEvent = DeviceOrientationEvent as DeviceOrientationEventWithPermission;
+    if (typeof orientationEvent.requestPermission === 'function') {
+      orientationEvent.requestPermission()
+        .then((permissionState) => {
           if (permissionState === 'granted') {
             window.addEventListener('deviceorientation', handleMotion);
           }

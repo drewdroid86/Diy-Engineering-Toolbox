@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Info, Activity, CreditCard } from 'lucide-react';
+import { Info, CreditCard } from 'lucide-react';
 
 export const LoanCalculatorTool = () => {
   const [amount, setAmount] = useState('250000');
