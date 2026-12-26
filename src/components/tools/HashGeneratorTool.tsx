@@ -1,58 +1,108 @@
-import React, { useState, useEffect } from 'react';
-import { Copy } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Copy, AlertCircle } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
 
-export const HashGeneratorTool = () => {
+export const HashGeneratorTool: React.FC = () => {
+  const { showToast } = useApp();
   const [input, setInput] = useState('');
   const [hashes, setHashes] = useState<{ input: string; results: Record<string, string> } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    if (!input) {
-      return;
-    }
+    if (!input) return;
 
     const generate = async () => {
-      const encoders = ['SHA-1', 'SHA-256', 'SHA-512'];
-      const results: Record<string, string> = {};
-      
-      for (const algo of encoders) {
-        const msgUint8 = new TextEncoder().encode(input);
-        const hashBuffer = await crypto.subtle.digest(algo, msgUint8);
-        const hashArray = Array.from(new Uint8Array(hashBuffer));
-        results[algo] = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      if (typeof crypto === 'undefined' || !crypto.subtle) {
+        if (active) setError('Web Crypto API requires HTTPS or localhost in this browser.');
+        return;
       }
-      if (active) setHashes({ input, results });
+      try {
+        const encoders = ['SHA-1', 'SHA-256', 'SHA-512'];
+        const results: Record<string, string> = {};
+        const msgUint8 = new TextEncoder().encode(input);
+        for (const algo of encoders) {
+          const hashBuffer = await crypto.subtle.digest(algo, msgUint8);
+          const hashArray = Array.from(new Uint8Array(hashBuffer));
+          results[algo] = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+        }
+        if (active) {
+          setError(null);
+          setHashes({ input, results });
+        }
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to compute hashes.');
+      }
     };
 
     generate();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [input]);
 
-  const displayedHashes = (hashes && hashes.input === input) ? hashes.results : {};
+  const displayedHashes = hashes && hashes.input === input ? hashes.results : {};
+  const displayedError = input ? error : null;
+
+  const copyHash = async (algo: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      showToast(`Copied ${algo}`);
+    } catch {
+      showToast('Clipboard unavailable');
+    }
+  };
 
   return (
-    <div className="flex flex-col gap-6 w-full">
-      {Object.entries(displayedHashes).length > 0 && (
-        <div className="bg-accent/10 rounded-3xl p-6 border border-accent/20 flex flex-col gap-5">
+    <div className="space-y-4 w-full">
+      {displayedError && (
+        <div
+          className="rounded-2xl p-3 flex items-center gap-2 text-xs font-semibold border"
+          style={{ backgroundColor: 'var(--sb-bad-bg)', color: 'var(--sb-bad-fg)', borderColor: 'transparent' }}
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{displayedError}</span>
+        </div>
+      )}
+
+      {Object.keys(displayedHashes).length > 0 && (
+        <div className="rounded-3xl border border-[var(--sb-border)] bg-[var(--sb-card)] p-4 space-y-3">
           {Object.entries(displayedHashes).map(([algo, hash]) => (
-            <div key={algo} className="flex flex-col gap-1.5 group">
+            <div key={algo} className="space-y-1">
               <div className="flex justify-between items-center px-1">
-                <span className="text-[9px] font-bold text-accent uppercase tracking-widest">{algo}</span>
-                <button onClick={() => navigator.clipboard.writeText(hash)} className="text-gray-500 hover:text-white transition-colors">
-                  <Copy className="w-3 h-3" />
+                <span className="text-[11px] font-bold text-[var(--sb-primary)] uppercase tracking-widest sb-mono">
+                  {algo}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyHash(algo, hash)}
+                  aria-label={`Copy ${algo} hash`}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--sb-muted)] hover:text-[var(--sb-ink)] cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  Copy
                 </button>
               </div>
-              <div className="bg-black/30 p-3 rounded-xl font-mono text-[10px] text-white/80 break-all leading-tight border border-white/5">
+              <div className="bg-[var(--sb-surface)] p-3 rounded-xl sb-mono text-xs text-[var(--sb-ink)] break-all border border-[var(--sb-border)]">
                 {hash}
               </div>
             </div>
           ))}
         </div>
       )}
-      <div className="relative">
-        <label className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1.5 block ml-1">Input Text</label>
-        <textarea value={input} onChange={e => setInput(e.target.value)} rows={4} className="w-full bg-[#1a1a2e] border border-[#2a2a3a] rounded-2xl p-4 text-[#ffffff] text-sm outline-none focus:border-[#00e5ff] focus:ring-0 focus:shadow-[0_0_0_2px_rgba(0,229,255,0.15)] transition-all resize-none" placeholder="Enter text to hash..." />
-      </div>
+
+      <label className="block space-y-1.5">
+        <span className="text-[11px] font-bold text-[var(--sb-muted)] uppercase tracking-wider px-1">
+          Input Text
+        </span>
+        <textarea
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          rows={4}
+          className="w-full rounded-2xl border border-[var(--sb-border)] bg-[var(--sb-card)] p-4 text-sm text-[var(--sb-ink)] placeholder:text-[var(--sb-muted)] outline-none focus:border-[var(--sb-primary)] resize-none"
+          placeholder="Enter text to hash locally with Web Crypto..."
+        />
+      </label>
     </div>
   );
 };

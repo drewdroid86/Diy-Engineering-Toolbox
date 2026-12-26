@@ -1,61 +1,46 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { calcBeamLoad, formatNumber } from '../../lib/formulas';
+import { useApp } from '../../context/AppContext';
+import { FieldInput, ResultBanner, SaveToJobPadButton } from '../ui/ToolPrimitives';
 
-export const BeamLoadTool = () => {
+export const BeamLoadTool: React.FC = () => {
+  const { precision } = useApp();
   const [load, setLoad] = useState('1000');
   const [span, setSpan] = useState('12');
-  const [e, setE] = useState('29000000'); // Modulus of Elasticity (psi) - Steel
-  const [i, setI] = useState('100'); // Moment of Inertia (in^4)
+  const [modE, setModE] = useState('29000000');
+  const [momI, setMomI] = useState('100');
 
-  const w = Number(load);
-  const l = Number(span) * 12; // convert ft to in
-  const modE = Number(e);
-  const momI = Number(i);
+  const res = useMemo(
+    () => calcBeamLoad(Number(load), Number(span), Number(modE), Number(momI)),
+    [load, span, modE, momI]
+  );
 
-  // Simple beam with point load at center
-  const maxMoment = (w * l) / 4;
-  const maxDeflection = (w * Math.pow(l, 3)) / (48 * modE * momI);
+  const summary = res
+    ? `Beam ${span}ft (${load}lb) → ${formatNumber(res.maxMomentFtLb, 0)} ft-lb · ${formatNumber(res.maxDeflectionIn, Math.max(2, precision))}" defl.`
+    : '';
 
   return (
-    <div className="flex flex-col gap-6 w-full">
-      <div className="bg-accent/10 rounded-3xl p-6 border border-accent/20">
-        <div className="grid grid-cols-2 gap-4 text-center">
-          <div>
-            <p className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1">Max Moment</p>
-            <h3 className="text-xl font-black text-white">{Math.round(maxMoment / 12).toLocaleString()} <span className="text-[10px] text-gray-500">ft-lb</span></h3>
-          </div>
-          <div>
-            <p className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1">Max Deflection</p>
-            <h3 className="text-xl font-black text-accent">{maxDeflection.toFixed(3)} <span className="text-[10px] text-gray-500">in</span></h3>
-          </div>
-        </div>
+    <div className="space-y-5">
+      <ResultBanner
+        label="Max Deflection / Moment"
+        value={res ? formatNumber(res.maxDeflectionIn, Math.max(2, precision)) : '—'}
+        unit={res ? 'in' : undefined}
+        tone={res ? 'primary' : 'bad'}
+        subtitle={
+          res
+            ? `Max Bending Moment: ${Math.round(res.maxMomentFtLb).toLocaleString()} ft·lb`
+            : 'Span, E, and I must all be greater than 0'
+        }
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <FieldInput label="Center Point Load" unit="lb" type="number" min="0" step="any" value={load} onChange={setLoad} />
+        <FieldInput label="Span Length" unit="ft" type="number" min="0.1" step="any" value={span} onChange={setSpan} />
+        <FieldInput label="Elastic Modulus (E)" unit="psi" type="number" min="1" step="any" value={modE} onChange={setModE} />
+        <FieldInput label="Moment of Inertia (I)" unit="in⁴" type="number" min="0.01" step="any" value={momI} onChange={setMomI} />
       </div>
 
-      <div className="grid gap-4">
-        <div className="relative">
-          <label className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1.5 block ml-1">Center Point Load (lb)</label>
-          <input type="number" value={load} onChange={e => setLoad(e.target.value)} className="w-full bg-[#1a1a2e] border border-[#2a2a3a] rounded-2xl py-4 px-5 text-white font-medium outline-none focus:border-accent" />
-        </div>
-        <div className="relative">
-          <label className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1.5 block ml-1">Span Length (ft)</label>
-          <input type="number" value={span} onChange={e => setSpan(e.target.value)} className="w-full bg-[#1a1a2e] border border-[#2a2a3a] rounded-2xl py-4 px-5 text-white font-medium outline-none focus:border-accent" />
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="relative">
-            <label className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1.5 block ml-1">Modulus (E) <span className="text-[8px] lowercase">psi</span></label>
-            <input type="number" value={e} onChange={e => setE(e.target.value)} className="w-full bg-[#1a1a2e] border border-[#2a2a3a] rounded-2xl py-4 px-5 text-white text-sm outline-none focus:border-accent" />
-          </div>
-          <div className="relative">
-            <label className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1.5 block ml-1">Inertia (I) <span className="text-[8px] lowercase">in⁴</span></label>
-            <input type="number" value={i} onChange={e => setI(e.target.value)} className="w-full bg-[#1a1a2e] border border-[#2a2a3a] rounded-2xl py-4 px-5 text-white text-sm outline-none focus:border-accent" />
-          </div>
-        </div>
-      </div>
-      
-      <div className="p-4 bg-white/5 rounded-2xl border border-white/5">
-        <p className="text-[9px] text-gray-500 font-medium italic text-center">
-          Note: Simplified calculation for center point load on a simple beam. For distributed loads or complex supports, consult structural engineering tables.
-        </p>
-      </div>
+      <SaveToJobPadButton toolId="beam-load" toolName="Beam Load" category="Civil" summary={summary} disabled={!res} />
     </div>
   );
 };

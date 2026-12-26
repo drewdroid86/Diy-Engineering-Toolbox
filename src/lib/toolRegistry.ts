@@ -84,3 +84,8 @@ export const TOOL_REGISTRY: Record<string, React.LazyExoticComponent<React.Compo
 export function getToolComponent(id: string) {
   return TOOL_REGISTRY[id] ?? null;
 }
+
+export function renderToolElement(id: string): React.ReactNode {
+  const Component = TOOL_REGISTRY[id];
+  return Component ? React.createElement(Component) : null;
+}

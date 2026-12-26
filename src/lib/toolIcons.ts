@@ -1,3 +1,4 @@
+import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   Zap,
@@ -128,6 +129,11 @@ const CATEGORY_FALLBACK: Record<Category, LucideIcon> = {
 
 export function getToolIcon(id: string, category: Category): LucideIcon {
   return TOOL_ICONS[id] ?? CATEGORY_FALLBACK[category] ?? Wrench;
+}
+
+export function renderToolIcon(id: string, category: Category, className: string) {
+  const Icon = getToolIcon(id, category);
+  return React.createElement(Icon, { className });
 }
 
 export function getCategoryTone(category: Category): { bg: string; fg: string } {

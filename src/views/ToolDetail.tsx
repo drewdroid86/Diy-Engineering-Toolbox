@@ -2,10 +2,13 @@ import React, { Suspense, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Share2, Pin, Sparkles, X, Loader2 } from 'lucide-react';
 import type { Tool } from '../types';
-import { getToolComponent } from '../lib/toolRegistry';
+import { renderToolElement } from '../lib/toolRegistry';
 import { useApp } from '../context/AppContext';
 import { ToolErrorBoundary } from '../components/ui/ToolPrimitives';
-import { GeminiAssistant } from '../components/GeminiAssistant';
+
+const LazyGeminiAssistant = React.lazy(() =>
+  import('../components/GeminiAssistant').then((m) => ({ default: m.GeminiAssistant }))
+);
 
 interface ToolDetailProps {
   tool: Tool;
@@ -17,7 +20,7 @@ export const ToolDetail: React.FC<ToolDetailProps> = ({ tool, onClose }) => {
   const [aiOpen, setAiOpen] = useState(false);
 
   const isPinned = pinnedIds.includes(tool.id);
-  const ToolComponent = getToolComponent(tool.id);
+  const toolNode = renderToolElement(tool.id);
 
   const handleShare = async () => {
     const shareText = `${tool.name} (${tool.category}) — ${tool.description}\nSparkBench DIY & Engineering Workbench`;
@@ -117,9 +120,7 @@ export const ToolDetail: React.FC<ToolDetailProps> = ({ tool, onClose }) => {
                 </div>
               }
             >
-              {ToolComponent ? (
-                <ToolComponent />
-              ) : (
+              {toolNode ?? (
                 <div className="rounded-3xl border border-[var(--sb-border)] bg-[var(--sb-card)] p-8 text-center">
                   <p className="text-sm font-bold text-[var(--sb-ink)]">Tool not found in registry.</p>
                 </div>
@@ -171,13 +172,22 @@ export const ToolDetail: React.FC<ToolDetailProps> = ({ tool, onClose }) => {
                 </button>
               </div>
               <div className="p-3 overflow-y-auto flex-1">
-                <GeminiAssistant
-                  toolContext={{
-                    name: tool.name,
-                    category: tool.category,
-                    description: tool.description,
-                  }}
-                />
+                <Suspense
+                  fallback={
+                    <div className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-[var(--sb-muted)]">
+                      <Loader2 className="w-5 h-5 animate-spin text-[var(--sb-primary)]" />
+                      <span>Loading Shop AI...</span>
+                    </div>
+                  }
+                >
+                  <LazyGeminiAssistant
+                    toolContext={{
+                      name: tool.name,
+                      category: tool.category,
+                      description: tool.description,
+                    }}
+                  />
+                </Suspense>
               </div>
             </motion.div>
           </motion.div>

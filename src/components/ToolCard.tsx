@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Tool } from '../types';
 import { Pin } from 'lucide-react';
-import { getToolIcon, getCategoryTone } from '../lib/toolIcons';
+import { renderToolIcon, getCategoryTone } from '../lib/toolIcons';
 
 interface ToolCardProps {
   tool: Tool;
@@ -18,7 +18,6 @@ export const ToolCard: React.FC<ToolCardProps> = ({
   onClick,
   variant = 'card',
 }) => {
-  const Icon = getToolIcon(tool.id, tool.category);
   const accent = getCategoryTone(tool.category);
 
   if (variant === 'compact') {
@@ -32,7 +31,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({
             style={{ backgroundColor: accent.bg, color: accent.fg }}
             aria-label={`Open ${tool.name}`}
           >
-            <Icon className="w-4 h-4" />
+            {renderToolIcon(tool.id, tool.category, 'w-4 h-4')}
           </button>
           <button
             type="button"
@@ -65,7 +64,7 @@ export const ToolCard: React.FC<ToolCardProps> = ({
         style={{ backgroundColor: accent.bg, color: accent.fg }}
         aria-label={`Open ${tool.name}`}
       >
-        <Icon className="w-5 h-5" />
+        {renderToolIcon(tool.id, tool.category, 'w-5 h-5')}
       </button>
 
       <button type="button" onClick={onClick} className="flex-1 min-w-0 text-left cursor-pointer pr-7">

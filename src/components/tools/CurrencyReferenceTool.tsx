@@ -1,103 +1,135 @@
-import React, { useState, useEffect } from 'react';
-import { usePersistence } from '../../hooks/usePersistence';
+import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, Globe, AlertCircle } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { formatNumber } from '../../lib/formulas';
+import { FieldInput } from '../ui/ToolPrimitives';
 
-export const CurrencyReferenceTool = () => {
-  const [exchangeRateKey] = usePersistence('api_key_exchangerate', '');
-  const [rates, setRates] = useState<any[]>([]);
+interface ExchangeRateRow {
+  code: string;
+  rate: number;
+}
+
+const DEFAULT_RATES: ExchangeRateRow[] = [
+  { code: 'EUR', rate: 0.94 },
+  { code: 'GBP', rate: 0.81 },
+  { code: 'JPY', rate: 154.5 },
+  { code: 'CAD', rate: 1.37 },
+  { code: 'AUD', rate: 1.55 },
+];
+
+const FEATURED_CODES = ['EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'INR', 'BRL'];
+
+export const CurrencyReferenceTool: React.FC = () => {
+  const { apiKeys, precision } = useApp();
+  const exchangeRateKey = apiKeys.exchangerate;
+
+  const [amountUsd, setAmountUsd] = useState('100');
+  const [rates, setRates] = useState<ExchangeRateRow[]>(DEFAULT_RATES);
+  const [sourceLabel, setSourceLabel] = useState('Offline fallback rates');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const defaultRates = [
-    { code: 'EUR', name: 'Euro', val: 0.94 },
-    { code: 'GBP', name: 'Pound', val: 0.81 },
-    { code: 'JPY', name: 'Yen', val: 154.5 },
-    { code: 'CAD', name: 'CAD', val: 1.37 },
-    { code: 'AUD', name: 'AUD', val: 1.55 },
-  ];
-
-  const fetchRates = async () => {
+  const fetchRates = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      let url = 'https://api.frankfurter.app/latest?from=USD';
-      if (exchangeRateKey) {
-        url = `https://v6.exchangerate-api.com/v6/${exchangeRateKey}/latest/USD`;
-      }
+      const url = exchangeRateKey
+        ? `https://v6.exchangerate-api.com/v6/${encodeURIComponent(exchangeRateKey)}/latest/USD`
+        : 'https://api.frankfurter.app/latest?from=USD';
 
       const response = await fetch(url);
-      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} while fetching rates`);
+      }
+      const data = (await response.json()) as {
+        result?: string;
+        'error-type'?: string;
+        conversion_rates?: Record<string, number>;
+        rates?: Record<string, number>;
+      };
 
       if (exchangeRateKey) {
-        if (data.result === 'success') {
-          const formatted = Object.entries(data.conversion_rates)
-            .filter(([code]) => ['EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'INR', 'BRL'].includes(code))
-            .map(([code, val]) => ({ code, name: code, val }));
-          setRates(formatted);
-        } else {
-          throw new Error(data['error-type'] || 'Failed to fetch rates');
+        if (data.result !== 'success' || !data.conversion_rates) {
+          throw new Error(data['error-type'] || 'Failed to parse ExchangeRate-API response');
         }
+        const rows = Object.entries(data.conversion_rates)
+          .filter(([code]) => FEATURED_CODES.includes(code))
+          .map(([code, rate]) => ({ code, rate: Number(rate) }));
+        setRates(rows);
+        setSourceLabel('Live: ExchangeRate-API');
       } else {
-        const formatted = Object.entries(data.rates).map(([code, val]) => ({
-          code,
-          name: code,
-          val
-        }));
-        setRates(formatted.filter(r => ['EUR', 'GBP', 'JPY', 'CAD', 'AUD'].includes(r.code)));
+        if (!data.rates) throw new Error('Unexpected Frankfurter response');
+        const rows = Object.entries(data.rates)
+          .filter(([code]) => FEATURED_CODES.slice(0, 5).includes(code))
+          .map(([code, rate]) => ({ code, rate: Number(rate) }));
+        setRates(rows);
+        setSourceLabel('Live: Frankfurter');
       }
-    } catch (err: any) {
-      setError(err.message);
-      setRates(defaultRates);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reach rate provider');
+      setRates(DEFAULT_RATES);
+      setSourceLabel('Offline fallback rates');
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchRates();
   }, [exchangeRateKey]);
 
-  const displayRates = rates.length > 0 ? rates : defaultRates;
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void fetchRates();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [fetchRates]);
+
+  const amt = Math.max(0, Number(amountUsd) || 0);
 
   return (
-    <div className="flex flex-col gap-6 w-full">
-      <div className="bg-accent/10 rounded-3xl p-6 border border-accent/20">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2">
-            <Globe className="w-4 h-4 text-accent" />
-            <p className="text-[10px] font-black text-accent uppercase tracking-widest">1 USD Equals</p>
+    <div className="space-y-4 w-full">
+      <FieldInput label="Amount in USD" unit="USD" type="number" min="0" step="any" value={amountUsd} onChange={setAmountUsd} />
+
+      <div className="rounded-3xl border border-[var(--sb-border)] bg-[var(--sb-card)] p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--sb-primary)]">
+            <Globe className="w-4 h-4" />
+            <span>{sourceLabel}</span>
           </div>
-          <button 
+          <button
+            type="button"
             onClick={fetchRates}
             disabled={loading}
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-90 transition-all disabled:opacity-50"
+            aria-label="Refresh exchange rates"
+            className="p-2 rounded-xl bg-[var(--sb-surface)] text-[var(--sb-muted)] hover:text-[var(--sb-ink)] cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`w-3 h-3 text-gray-400 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl flex items-center gap-2">
-            <AlertCircle className="w-3 h-3 text-red-500" />
-            <p className="text-[9px] text-red-500 font-bold uppercase tracking-wider">{error}</p>
+          <div
+            className="rounded-xl p-2.5 flex items-center gap-2 text-xs font-medium"
+            style={{ backgroundColor: 'var(--sb-warn-bg)', color: 'var(--sb-warn-fg)' }}
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>Using fallback rates ({error})</span>
           </div>
         )}
 
-        <div className="flex flex-col gap-3">
-          {displayRates.map(r => (
-            <div key={r.code} className="flex justify-between items-center bg-black/20 p-4 rounded-xl border border-white/5">
-              <div className="flex items-center gap-3">
-                <span className="w-10 text-xs font-black text-white">{r.code}</span>
-                <span className="text-[10px] text-gray-500 font-bold uppercase">{r.name}</span>
+        <div className="space-y-2">
+          {rates.map((r) => (
+            <div
+              key={r.code}
+              className="flex items-center justify-between rounded-2xl border border-[var(--sb-border)] bg-[var(--sb-surface)] px-4 py-3"
+            >
+              <div>
+                <p className="text-sm font-black text-[var(--sb-ink)] sb-mono">{r.code}</p>
+                <p className="text-[11px] text-[var(--sb-muted)] sb-mono">1 USD = {formatNumber(r.rate, 4)}</p>
               </div>
-              <span className="text-sm font-black text-accent">{Number(r.val).toLocaleString(undefined, { maximumFractionDigits: 4 })}</span>
+              <p className="text-base font-black text-[var(--sb-primary)] sb-mono">
+                {(amt * r.rate).toLocaleString(undefined, { maximumFractionDigits: precision })}
+              </p>
             </div>
           ))}
         </div>
-
-        <p className="text-[8px] text-gray-600 font-bold uppercase tracking-widest mt-6 text-center">
-          {exchangeRateKey ? 'Live Data: ExchangeRate-API' : 'Live Data: Frankfurter (Fallback: Static)'}
-        </p>
       </div>
     </div>
   );
