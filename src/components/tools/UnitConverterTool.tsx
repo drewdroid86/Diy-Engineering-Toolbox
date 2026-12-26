@@ -1,64 +1,228 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { ArrowLeftRight } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import {
+  convertUnit,
+  formatNearestFraction,
+  formatNumber,
+  parseInchFraction,
+  type UnitCategory,
+} from '../../lib/formulas';
+import { FieldInput, ResultBanner, SaveToJobPadButton, SegmentedControl } from '../ui/ToolPrimitives';
 
-export const UnitConverterTool = () => {
-  const [val, setVal] = useState('1');
-  const [type, setType] = useState<'len' | 'mass' | 'temp'>('len');
-  const [fromUnit, setFromUnit] = useState('m');
-  const [toUnit, setToUnit] = useState('ft');
+const CATEGORY_UNITS: Record<UnitCategory, string[]> = {
+  length: ['in', 'mm', 'cm', 'm', 'ft', 'yd', 'km', 'mi'],
+  mass: ['lb', 'kg', 'g', 'oz', 'ton'],
+  temp: ['F', 'C', 'K'],
+  area: ['ft2', 'm2', 'in2', 'cm2', 'yd2', 'mm2'],
+  volume: ['gal', 'L', 'mL', 'ft3', 'in3', 'm3', 'oz_fl'],
+  torque: ['Nm', 'ftlbf', 'inlbf', 'kgcm', 'Ncm'],
+};
 
-  const units: Record<string, Record<string, number>> = {
-    len: { m: 1, ft: 3.28084, in: 39.3701, cm: 100, mm: 1000, yd: 1.09361, mi: 0.000621371 },
-    mass: { kg: 1, lb: 2.20462, oz: 35.274, g: 1000, ton: 0.001 },
-  };
+const UNIT_LABELS: Record<string, string> = {
+  mm: 'mm',
+  cm: 'cm',
+  m: 'm',
+  km: 'km',
+  in: 'in',
+  ft: 'ft',
+  yd: 'yd',
+  mi: 'mi',
+  g: 'g',
+  kg: 'kg',
+  oz: 'oz',
+  lb: 'lb',
+  ton: 'US ton',
+  C: '°C',
+  F: '°F',
+  K: 'K',
+  mm2: 'mm²',
+  cm2: 'cm²',
+  m2: 'm²',
+  in2: 'in²',
+  ft2: 'ft²',
+  yd2: 'yd²',
+  mL: 'mL',
+  L: 'L',
+  m3: 'm³',
+  in3: 'in³',
+  ft3: 'ft³',
+  gal: 'gal',
+  oz_fl: 'fl oz',
+  Nm: 'N·m',
+  Ncm: 'N·cm',
+  kgcm: 'kg·cm',
+  ftlbf: 'ft·lbf',
+  inlbf: 'in·lbf',
+};
 
-  const convert = () => {
-    const v = Number(val) || 0;
-    if (type === 'temp') {
-      if (fromUnit === 'C' && toUnit === 'F') return (v * 9/5) + 32;
-      if (fromUnit === 'F' && toUnit === 'C') return (v - 32) * 5/9;
-      if (fromUnit === 'C' && toUnit === 'K') return v + 273.15;
-      if (fromUnit === 'K' && toUnit === 'C') return v - 273.15;
-      return v;
+export const UnitConverterTool: React.FC = () => {
+  const { precision, unitSystem } = useApp();
+  const [category, setCategory] = useState<UnitCategory>('length');
+  const [fromUnit, setFromUnit] = useState<string>(unitSystem === 'imperial' ? 'in' : 'mm');
+  const [toUnit, setToUnit] = useState<string>(unitSystem === 'imperial' ? 'mm' : 'in');
+  const [rawValue, setRawValue] = useState<string>(unitSystem === 'imperial' ? '3 5/16' : '84.1');
+
+  const handleCategoryChange = (cat: UnitCategory) => {
+    setCategory(cat);
+    const list = CATEGORY_UNITS[cat];
+    if (unitSystem === 'metric' && list.length >= 2) {
+      setFromUnit(list[1]);
+      setToUnit(list[0]);
+    } else {
+      setFromUnit(list[0]);
+      setToUnit(list[1] ?? list[0]);
     }
-    const base = v / units[type][fromUnit];
-    return base * units[type][toUnit];
+    setRawValue(cat === 'length' && unitSystem === 'imperial' ? '3 5/16' : '1');
   };
 
-  const result = convert();
+  const handleSwap = () => {
+    setFromUnit(toUnit);
+    setToUnit(fromUnit);
+  };
+
+  const numericInput = useMemo(() => {
+    if (category === 'length' && fromUnit === 'in') {
+      return parseInchFraction(rawValue);
+    }
+    const n = Number(rawValue);
+    return rawValue.trim() !== '' && Number.isFinite(n) ? n : null;
+  }, [rawValue, category, fromUnit]);
+
+  const result = useMemo(() => {
+    if (numericInput === null) return null;
+    return convertUnit(numericInput, category, fromUnit, toUnit);
+  }, [numericInput, category, fromUnit, toUnit]);
+
+  const inchesForTape = useMemo(() => {
+    if (category !== 'length' || numericInput === null) return null;
+    if (fromUnit === 'in') return numericInput;
+    if (toUnit === 'in' && result !== null) return result;
+    return convertUnit(numericInput, 'length', fromUnit, 'in');
+  }, [category, numericInput, fromUnit, toUnit, result]);
+
+  const clampedIn = inchesForTape !== null ? Math.max(0, Math.min(6, inchesForTape)) : 0;
+  const bladeX = 28 + (clampedIn / 6) * 224;
+
+  const summary =
+    numericInput !== null && result !== null
+      ? `${rawValue} ${UNIT_LABELS[fromUnit] ?? fromUnit} = ${formatNumber(result, precision)} ${UNIT_LABELS[toUnit] ?? toUnit}`
+      : '';
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="bg-accent/10 rounded-3xl p-6 border border-accent/20 flex flex-col gap-6">
-        <div className="flex bg-[#1a1a2e] p-1 rounded-2xl border border-[#2a2a3a]">
-          {(['len', 'mass', 'temp'] as const).map(t => (
-            <button key={t} onClick={() => { setType(t); setFromUnit(t === 'temp' ? 'C' : Object.keys(units[t])[0]); setToUnit(t === 'temp' ? 'F' : Object.keys(units[t])[1]); }} className={`flex-1 py-2.5 rounded-xl text-[10px] font-black uppercase transition-all ${type === t ? 'bg-accent text-bg-dark shadow-lg shadow-accent/20' : 'text-[#aaaacc] hover:text-gray-300'}`}>{t}</button>
-          ))}
-        </div>
-        <div className="text-center">
-          <p className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1">Conversion Result</p>
-          <h2 className="text-4xl font-black text-white">{result.toFixed(4)} <span className="text-xl text-accent">{toUnit}</span></h2>
-        </div>
+    <div className="space-y-5">
+      <div className="overflow-x-auto hide-scrollbar">
+        <SegmentedControl
+          value={category}
+          onChange={handleCategoryChange}
+          options={[
+            { value: 'length', label: 'Length' },
+            { value: 'mass', label: 'Mass' },
+            { value: 'temp', label: 'Temp' },
+            { value: 'area', label: 'Area' },
+            { value: 'volume', label: 'Vol' },
+            { value: 'torque', label: 'Torque' },
+          ]}
+        />
       </div>
-      <div className="grid gap-4">
-        <div className="relative">
-          <label className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1.5 block ml-1">Value to Convert</label>
-          <input type="number" value={val} onChange={e => setVal(e.target.value)} className="w-full bg-[#1a1a2e] border border-[#2a2a3a] rounded-2xl py-4 px-5 text-[#ffffff] text-lg font-medium focus:border-[#00e5ff] outline-none transition-all" />
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[9px] font-bold text-[#aaaacc] uppercase tracking-widest ml-1">From</label>
-            <select value={fromUnit} onChange={e => setFromUnit(e.target.value)} className="w-full bg-[#1a1a2e] border border-[#2a2a3a] rounded-xl py-3 px-3 text-white text-sm focus:border-[#00e5ff] outline-none">
-              {type === 'temp' ? ['C', 'F', 'K'].map(u => <option key={u} value={u}>{u}</option>) : Object.keys(units[type]).map(u => <option key={u} value={u}>{u}</option>)}
-            </select>
+
+      <ResultBanner
+        label="Converted Result"
+        value={result !== null ? formatNumber(result, precision) : '—'}
+        unit={result !== null ? UNIT_LABELS[toUnit] ?? toUnit : undefined}
+        subtitle={
+          inchesForTape !== null
+            ? `Nearest 1/16": ${formatNearestFraction(inchesForTape, 16)} (${formatNumber(inchesForTape, 3)}")`
+            : 'Exact conversion respecting global precision'
+        }
+      >
+        {category === 'length' && (
+          <div className="pt-3">
+            <svg viewBox="0 0 264 56" className="w-full max-w-md mx-auto h-auto block" role="img" aria-label="Steel tape measure indicator">
+              <rect x="8" y="14" width="248" height="36" rx="4" fill="#FACC15" stroke="#A16207" strokeWidth="1.5" />
+              <rect x="8" y="14" width="12" height="36" rx="2" fill="#94A3B8" stroke="#334155" />
+              {Array.from({ length: 49 }).map((_, i) => {
+                const x = 28 + (i / 48) * 224;
+                const isInch = i % 8 === 0;
+                const isHalf = i % 4 === 0;
+                const isQtr = i % 2 === 0;
+                const h = isInch ? 18 : isHalf ? 13 : isQtr ? 9 : 6;
+                return (
+                  <g key={i}>
+                    <line x1={x} y1={14} x2={x} y2={14 + h} stroke="#111827" strokeWidth={isInch ? 1.5 : 0.9} />
+                    {isInch && (
+                      <text x={x} y={44} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#111827" className="sb-mono">
+                        {i / 8}&quot;
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+              <g style={{ transition: 'transform 0.25s ease-out', transform: `translateX(${bladeX}px)` }}>
+                <line x1="0" y1="6" x2="0" y2="53" stroke="#DC2626" strokeWidth="2.4" />
+                <polygon points="-5,3 5,3 0,10" fill="#DC2626" />
+              </g>
+            </svg>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[9px] font-bold text-[#aaaacc] uppercase tracking-widest ml-1">To</label>
-            <select value={toUnit} onChange={e => setToUnit(e.target.value)} className="w-full bg-[#1a1a2e] border border-[#2a2a3a] rounded-xl py-3 px-3 text-white text-sm focus:border-[#00e5ff] outline-none">
-              {type === 'temp' ? ['C', 'F', 'K'].map(u => <option key={u} value={u}>{u}</option>) : Object.keys(units[type]).map(u => <option key={u} value={u}>{u}</option>)}
-            </select>
-          </div>
-        </div>
+        )}
+      </ResultBanner>
+
+      <FieldInput
+        label={category === 'length' && fromUnit === 'in' ? 'Value (fractions allowed, e.g. 3 5/16)' : 'Value to Convert'}
+        type={category === 'length' && fromUnit === 'in' ? 'text' : 'number'}
+        step="any"
+        value={rawValue}
+        onChange={setRawValue}
+      />
+
+      <div className="grid grid-cols-[1fr_auto_1fr] gap-2.5 items-end">
+        <label className="block space-y-1.5">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--sb-muted)] px-1">From</span>
+          <select
+            value={fromUnit}
+            onChange={(e) => setFromUnit(e.target.value)}
+            className="w-full rounded-2xl border border-[var(--sb-border)] bg-[var(--sb-card)] px-3 py-3 text-sm font-bold text-[var(--sb-ink)] sb-mono outline-none focus:border-[var(--sb-primary)]"
+          >
+            {CATEGORY_UNITS[category].map((u) => (
+              <option key={u} value={u}>
+                {UNIT_LABELS[u] ?? u}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <button
+          type="button"
+          onClick={handleSwap}
+          aria-label="Swap units"
+          className="h-[46px] w-[46px] rounded-2xl border border-[var(--sb-border)] bg-[var(--sb-surface)] flex items-center justify-center text-[var(--sb-primary)] hover:border-[var(--sb-primary)] cursor-pointer"
+        >
+          <ArrowLeftRight className="w-4 h-4" />
+        </button>
+
+        <label className="block space-y-1.5">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--sb-muted)] px-1">To</span>
+          <select
+            value={toUnit}
+            onChange={(e) => setToUnit(e.target.value)}
+            className="w-full rounded-2xl border border-[var(--sb-border)] bg-[var(--sb-card)] px-3 py-3 text-sm font-bold text-[var(--sb-ink)] sb-mono outline-none focus:border-[var(--sb-primary)]"
+          >
+            {CATEGORY_UNITS[category].map((u) => (
+              <option key={u} value={u}>
+                {UNIT_LABELS[u] ?? u}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
+
+      <SaveToJobPadButton
+        toolId="unit-converter"
+        toolName="Unit & Tape Converter"
+        category="General"
+        summary={summary}
+        disabled={!summary}
+      />
     </div>
   );
 };

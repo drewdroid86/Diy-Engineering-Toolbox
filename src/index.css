@@ -1,28 +1,82 @@
 @import "tailwindcss";
 
+:root,
+[data-theme="light"] {
+  --sb-bg: #F6F3EC;
+  --sb-surface: #EFECE3;
+  --sb-card: #FFFFFF;
+  --sb-ink: #1A1917;
+  --sb-muted: #635E56;
+  --sb-border: #DDD6C7;
+  --sb-primary: #D95D24;
+  --sb-on-primary: #FFFFFF;
+  --sb-secondary: #1F6E5C;
+  --sb-on-secondary: #FFFFFF;
+  --sb-accent: #B45309;
+  --sb-good-bg: #E6F4EF;
+  --sb-good-fg: #165E4D;
+  --sb-warn-bg: #FEF3E2;
+  --sb-warn-fg: #9A4D09;
+  --sb-bad-bg: #FDECEC;
+  --sb-bad-fg: #A62323;
+  --sb-grid-line: rgba(26, 25, 23, 0.06);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --sb-bg: #161513;
+  --sb-surface: #1D1B18;
+  --sb-card: #23201C;
+  --sb-ink: #F5F2EB;
+  --sb-muted: #A8A092;
+  --sb-border: #37322B;
+  --sb-primary: #F27438;
+  --sb-on-primary: #161513;
+  --sb-secondary: #2EC4A0;
+  --sb-on-secondary: #0E2620;
+  --sb-accent: #F5B041;
+  --sb-good-bg: rgba(46, 196, 160, 0.16);
+  --sb-good-fg: #64DFC0;
+  --sb-warn-bg: rgba(245, 176, 65, 0.16);
+  --sb-warn-fg: #F8C471;
+  --sb-bad-bg: rgba(239, 68, 68, 0.18);
+  --sb-bad-fg: #FCA5A5;
+  --sb-grid-line: rgba(245, 242, 235, 0.06);
+  color-scheme: dark;
+}
+
 @theme {
-  --color-bg-dark: #0f0f14;
-  --color-card-dark: #1a1a24;
-  --color-accent: #00e5ff;
-  --color-electrical: #f59e0b;
-  --color-mechanical: #6366f1;
-  --color-civil: #10b981;
-  --color-woodworking: #92400e;
-  --color-dev: #8b5cf6;
-  --color-ai-ml: #ec4899;
-  --color-financial: #059669;
-  --color-general: #3b82f6;
+  --color-sb-bg: var(--sb-bg);
+  --color-sb-surface: var(--sb-surface);
+  --color-sb-card: var(--sb-card);
+  --color-sb-ink: var(--sb-ink);
+  --color-sb-muted: var(--sb-muted);
+  --color-sb-border: var(--sb-border);
+  --color-sb-primary: var(--sb-primary);
+  --color-sb-on-primary: var(--sb-on-primary);
+  --color-sb-secondary: var(--sb-secondary);
+  --color-sb-on-secondary: var(--sb-on-secondary);
+  --color-sb-accent: var(--sb-accent);
+  /* Legacy aliases so untouched tool components inherit SparkBench tokens */
+  --color-bg-dark: var(--sb-bg);
+  --color-card-dark: var(--sb-card);
+  --color-accent: var(--sb-primary);
+  --color-electrical: #D95D24;
+  --color-mechanical: #475569;
+  --color-civil: #1F6E5C;
+  --color-woodworking: #92400E;
+  --color-dev: #6D28D9;
+  --color-ai-ml: #BE185D;
+  --color-financial: #047857;
+  --color-general: #0369A1;
 }
 
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-
-  color-scheme: dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: var(--color-bg-dark);
-
+  color: var(--sb-ink);
+  background-color: var(--sb-bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -33,15 +87,30 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background-color: var(--color-bg-dark);
+  background-color: var(--sb-bg);
+  color: var(--sb-ink);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 #root {
   width: 100%;
   min-height: 100vh;
-  background-color: var(--color-bg-dark);
+  background-color: var(--sb-bg);
+  color: var(--sb-ink);
   position: relative;
   overflow-x: hidden;
+}
+
+.sb-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--sb-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sb-grid-line) 1px, transparent 1px);
+  background-size: 18px 18px;
 }
 
 .hide-scrollbar::-webkit-scrollbar {
@@ -50,4 +119,120 @@ body {
 .hide-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* ---------- 60fps SVG Keyframe Animation Library ---------- */
+@keyframes dashFlow {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes spinWheel {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes sonarWave {
+  0% { transform: scale(0.35); opacity: 0.95; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+@keyframes ledGlow {
+  0%, 100% { opacity: 0.52; transform: scale(0.95); }
+  50% { opacity: 0.95; transform: scale(1.1); }
+}
+@keyframes sparkFlash {
+  0%, 100% { opacity: 0.2; transform: scale(0.75); }
+  45% { opacity: 1; transform: scale(1.25); }
+  60% { opacity: 0.4; transform: scale(0.95); }
+}
+@keyframes waveShift {
+  from { transform: translateX(0px); }
+  to { transform: translateX(-48px); }
+}
+@keyframes servoSweep {
+  0%, 100% { transform: rotate(-38deg); }
+  50% { transform: rotate(38deg); }
+}
+
+.anim-flow { stroke-dasharray: 6 6; animation: dashFlow 0.9s linear infinite; }
+.anim-flow-fast { stroke-dasharray: 6 6; animation: dashFlow 0.42s linear infinite; }
+.anim-flow-slow { stroke-dasharray: 6 6; animation: dashFlow 1.7s linear infinite; }
+.anim-spin { animation: spinWheel 1.6s linear infinite; }
+.anim-sonar { animation: sonarWave 1.5s ease-out infinite; }
+.anim-glow { animation: ledGlow 1.7s ease-in-out infinite; }
+.anim-spark { animation: sparkFlash 0.65s ease-in-out infinite; }
+.anim-wave { animation: waveShift 1.4s linear infinite; }
+.anim-servo { animation: servoSweep 2.2s ease-in-out infinite; }
+
+.motion-paused *,
+.motion-paused *::before,
+.motion-paused *::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-flow, .anim-flow-fast, .anim-flow-slow, .anim-spin,
+  .anim-sonar, .anim-glow, .anim-spark, .anim-wave, .anim-servo {
+    animation: none !important;
+  }
+}
+
+/* ---------- Scoped Daylight Compatibility Adapter for Untouched Legacy Tools ---------- */
+[data-theme="light"] .tool-stage .bg-\[\#1a1a2e\],
+[data-theme="light"] .tool-stage .bg-\[\#1a1a24\] {
+  background-color: var(--sb-card) !important;
+}
+[data-theme="light"] .tool-stage .border-\[\#2a2a3a\],
+[data-theme="light"] .tool-stage .border-gray-800,
+[data-theme="light"] .tool-stage .border-gray-800\/50,
+[data-theme="light"] .tool-stage .border-white\/5,
+[data-theme="light"] .tool-stage .border-white\/10 {
+  border-color: var(--sb-border) !important;
+}
+[data-theme="light"] .tool-stage .bg-black\/20,
+[data-theme="light"] .tool-stage .bg-black\/30,
+[data-theme="light"] .tool-stage .bg-black\/40,
+[data-theme="light"] .tool-stage .bg-white\/5,
+[data-theme="light"] .tool-stage .bg-white\/10,
+[data-theme="light"] .tool-stage .bg-\[\#2a2a3a\] {
+  background-color: var(--sb-surface) !important;
+}
+[data-theme="light"] .tool-stage .text-white,
+[data-theme="light"] .tool-stage .text-\[\#ffffff\],
+[data-theme="light"] .tool-stage .text-gray-200,
+[data-theme="light"] .tool-stage .text-gray-300 {
+  color: var(--sb-ink) !important;
+}
+[data-theme="light"] .tool-stage .text-\[\#aaaacc\],
+[data-theme="light"] .tool-stage .text-gray-400,
+[data-theme="light"] .tool-stage .text-gray-500,
+[data-theme="light"] .tool-stage .text-gray-600,
+[data-theme="light"] .tool-stage .text-white\/60,
+[data-theme="light"] .tool-stage .text-white\/40,
+[data-theme="light"] .tool-stage .text-white\/80 {
+  color: var(--sb-muted) !important;
+}
+[data-theme="light"] .tool-stage .text-\[\#00e5ff\] {
+  color: var(--sb-primary) !important;
+}
+[data-theme="light"] .tool-stage .bg-accent {
+  background-color: var(--sb-primary) !important;
+  color: var(--sb-on-primary) !important;
+}
+[data-theme="light"] .tool-stage .bg-accent .text-white {
+  color: var(--sb-on-primary) !important;
+}
+[data-theme="light"] .tool-stage input,
+[data-theme="light"] .tool-stage select,
+[data-theme="light"] .tool-stage textarea {
+  color: var(--sb-ink) !important;
+  background-color: var(--sb-card) !important;
+  border-color: var(--sb-border) !important;
+}
+[data-theme="light"] .tool-stage input::placeholder,
+[data-theme="light"] .tool-stage textarea::placeholder {
+  color: var(--sb-muted) !important;
+}
+
+.tool-stage select option {
+  background-color: var(--sb-card);
+  color: var(--sb-ink);
 }

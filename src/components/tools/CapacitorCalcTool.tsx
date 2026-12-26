@@ -1,31 +1,52 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { calcRCCharge, formatNumber } from '../../lib/formulas';
+import { useApp } from '../../context/AppContext';
+import { FieldInput, ResultBanner } from '../ui/ToolPrimitives';
 
-export const CapacitorCalcTool = () => {
+export const CapacitorCalcTool: React.FC = () => {
+  const { precision } = useApp();
   const [r, setR] = useState('1000');
   const [c, setC] = useState('100');
 
-  const rv = Number(r) || 0;
-  const cv = Number(c) || 0;
-  const tau = (rv * cv) / 1000000; // seconds (assuming uF)
+  const res = useMemo(() => calcRCCharge(Number(r), Number(c)), [r, c]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="bg-accent/10 rounded-3xl p-6 border border-accent/20 flex flex-col gap-6">
-        <div className="text-center">
-          <p className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1">Time Constant (τ)</p>
-          <h2 className="text-4xl font-black text-[#00e5ff]">{tau.toFixed(4)}s</h2>
-          <p className="text-sm font-bold text-white/60 mt-1">Full Charge ≈ {(tau * 5).toFixed(3)}s</p>
+    <div className="space-y-5">
+      <ResultBanner
+        label="Time Constant (τ)"
+        value={res ? formatNumber(res.tauSec, Math.max(2, precision)) : '—'}
+        unit={res ? 's' : undefined}
+        tone={res ? 'primary' : 'bad'}
+        subtitle={res ? `Full charge (5τ ≈ 99.3%): ${formatNumber(res.fullChargeSec, Math.max(2, precision))} s` : 'Resistance and capacitance must be > 0'}
+      />
+
+      {res && (
+        <div className="rounded-3xl border border-[var(--sb-border)] bg-[var(--sb-card)] p-4 space-y-2.5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--sb-muted)]">
+            Charging Breakdown (1τ – 5τ)
+          </p>
+          {res.steps.map((step) => (
+            <div key={step.mult} className="space-y-1">
+              <div className="flex justify-between text-xs sb-mono font-bold">
+                <span className="text-[var(--sb-ink)]">
+                  {step.mult}τ · {formatNumber(step.sec, Math.max(2, precision))} s
+                </span>
+                <span className="text-[var(--sb-primary)]">{step.pct.toFixed(1)}%</span>
+              </div>
+              <div className="h-2 rounded-full bg-[var(--sb-surface)] overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all"
+                  style={{ width: `${step.pct}%`, backgroundColor: 'var(--sb-secondary)' }}
+                />
+              </div>
+            </div>
+          ))}
         </div>
-      </div>
-      <div className="grid gap-4">
-        <div className="relative">
-          <label className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1.5 block ml-1">Resistance (Ω)</label>
-          <input type="number" value={r} onChange={e => setR(e.target.value)} className="w-full bg-[#1a1a2e] border border-[#2a2a3a] rounded-2xl py-4 px-5 text-[#ffffff] text-lg font-medium focus:border-[#00e5ff] focus:ring-0 focus:shadow-[0_0_0_2px_rgba(0,229,255,0.15)] outline-none transition-all" />
-        </div>
-        <div className="relative">
-          <label className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1.5 block ml-1">Capacitance (μF)</label>
-          <input type="number" value={c} onChange={e => setC(e.target.value)} className="w-full bg-[#1a1a2e] border border-[#2a2a3a] rounded-2xl py-4 px-5 text-[#ffffff] text-lg font-medium focus:border-[#00e5ff] focus:ring-0 focus:shadow-[0_0_0_2px_rgba(0,229,255,0.15)] outline-none transition-all" />
-        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <FieldInput label="Resistance" unit="Ω" type="number" min="0.1" step="any" value={r} onChange={setR} />
+        <FieldInput label="Capacitance" unit="µF" type="number" min="0.001" step="any" value={c} onChange={setC} />
       </div>
     </div>
   );

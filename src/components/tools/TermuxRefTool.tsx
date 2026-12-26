@@ -2,12 +2,20 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Copy, Check, Terminal, Info, Zap, Layout, Monitor } from 'lucide-react';
 
+interface TermuxSection {
+  title: string;
+  color: string;
+  icon: React.ReactNode;
+  commands: Array<{ cmd: string; desc: string }>;
+  info?: string;
+}
+
 export const TermuxRefTool = () => {
   const [search, setSearch] = useState('');
   const [openSection, setOpenSection] = useState<number | null>(0);
   const [copiedIndex, setCopiedIndex] = useState<string | null>(null);
 
-  const sections = [
+  const sections: TermuxSection[] = [
     {
       title: 'Current State & Fixes',
       color: '#ff1744',
@@ -113,9 +121,9 @@ export const TermuxRefTool = () => {
                   className="overflow-hidden"
                 >
                   <div className="p-6 pt-0 space-y-4">
-                    {(section as any).info && (
+                    {section.info && (
                       <div className="p-4 bg-white/5 rounded-2xl border border-white/5">
-                        <p className="text-[10px] text-gray-400 font-medium italic leading-relaxed">{ (section as any).info }</p>
+                        <p className="text-[10px] text-gray-400 font-medium italic leading-relaxed">{section.info}</p>
                       </div>
                     )}
                     {section.commands

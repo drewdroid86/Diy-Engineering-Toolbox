@@ -1,33 +1,38 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { calcFlowRate, formatNumber } from '../../lib/formulas';
+import { useApp } from '../../context/AppContext';
+import { FieldInput, ResultBanner } from '../ui/ToolPrimitives';
 
-export const FlowRateTool = () => {
-  const [diameter, setDiameter] = useState('2');
-  const [velocity, setVelocity] = useState('5');
+export const FlowRateTool: React.FC = () => {
+  const { precision, unitSystem } = useApp();
+  const isMetric = unitSystem === 'metric';
 
-  const d = Number(diameter) / 12; // feet
-  const v = Number(velocity); // ft/s
-  const area = Math.PI * Math.pow(d / 2, 2);
-  const flowCFS = area * v;
-  const flowGPM = flowCFS * 448.831;
+  const [diameter, setDiameter] = useState(isMetric ? '50' : '2');
+  const [velocity, setVelocity] = useState(isMetric ? '1.5' : '5');
+
+  const res = useMemo(() => {
+    const diaIn = isMetric ? Number(diameter) / 25.4 : Number(diameter);
+    const velFps = isMetric ? Number(velocity) * 3.28084 : Number(velocity);
+    return calcFlowRate(diaIn, velFps);
+  }, [diameter, velocity, isMetric]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="bg-accent/10 rounded-3xl p-6 border border-accent/20 flex flex-col gap-6">
-        <div className="text-center">
-          <p className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1">Flow Rate</p>
-          <h2 className="text-4xl font-black text-[#00e5ff]">{flowGPM.toFixed(1)}<span className="text-xl ml-1">GPM</span></h2>
-          <p className="text-sm font-bold text-white/60 mt-1">{flowCFS.toFixed(3)} ft³/s</p>
-        </div>
-      </div>
-      <div className="grid gap-4">
-        <div className="relative">
-          <label className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1.5 block ml-1">Pipe Inner Diameter (in)</label>
-          <input type="number" value={diameter} onChange={e => setDiameter(e.target.value)} className="w-full bg-[#1a1a2e] border border-[#2a2a3a] rounded-2xl py-4 px-5 text-[#ffffff] text-lg font-medium focus:border-[#00e5ff] outline-none transition-all" />
-        </div>
-        <div className="relative">
-          <label className="text-[10px] font-bold text-[#aaaacc] uppercase tracking-widest mb-1.5 block ml-1">Flow Velocity (ft/s)</label>
-          <input type="number" value={velocity} onChange={e => setVelocity(e.target.value)} className="w-full bg-[#1a1a2e] border border-[#2a2a3a] rounded-2xl py-4 px-5 text-[#ffffff] text-lg font-medium focus:border-[#00e5ff] outline-none transition-all" />
-        </div>
+    <div className="space-y-5">
+      <ResultBanner
+        label="Pipe Flow Rate"
+        value={res ? formatNumber(isMetric ? res.flowLpm : res.flowGpm, precision) : '—'}
+        unit={res ? (isMetric ? 'L/min' : 'GPM') : undefined}
+        tone={res ? 'primary' : 'bad'}
+        subtitle={
+          res
+            ? `${formatNumber(res.flowGpm, precision)} GPM · ${formatNumber(res.flowLpm, precision)} L/min · ${formatNumber(res.flowCfs, 3)} ft³/s`
+            : 'Pipe inner diameter must be greater than 0'
+        }
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <FieldInput label="Inner Diameter" unit={isMetric ? 'mm' : 'in'} type="number" min="0.1" step="any" value={diameter} onChange={setDiameter} />
+        <FieldInput label="Flow Velocity" unit={isMetric ? 'm/s' : 'ft/s'} type="number" min="0" step="any" value={velocity} onChange={setVelocity} />
       </div>
     </div>
   );

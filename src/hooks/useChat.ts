@@ -6,7 +6,7 @@ export interface Message {
   content: string;
 }
 
-export function useChat() {
+export function useChat(systemPrompt?: string) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,13 +16,13 @@ export function useChat() {
 
     const userMessage: Message = { role: 'user', content };
     const updatedMessages = [...messages, userMessage];
-    
+
     setMessages(updatedMessages);
     setLoading(true);
     setError(null);
 
     try {
-      const reply = await callGemini(updatedMessages);
+      const reply = await callGemini(updatedMessages, systemPrompt);
       setMessages([...updatedMessages, { role: 'model', content: reply }]);
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred.';
